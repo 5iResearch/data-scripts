@@ -72,9 +72,11 @@ YF_SUFFIX = {"tsx": ".TO", "tsxv": ".V", "cse": ".CN", "neo": ".NE"}
 
 def parse_email(raw):
     """Intro paragraphs + one entry per stock. A stock paragraph looks like
-    'Pershing Square Inc. PS ROCKETx3 Everyone loves Billionaire Bill...'."""
+    'Pershing Square Inc. PS ROCKETx3 Everyone loves Billionaire Bill...'.
+    Since Nov 30 2026 the email may bracket the ticker and tag Canadian names:
+    'Kymera Therapeutics (KYMR) ROCKETx3', 'Skeena Resources (SKE:CA) ROCKETx3'."""
     entry_re = re.compile(
-        rf"^(?P<name>.+?)\s+(?P<ticker>[A-Z][A-Z.\-]{{0,7}})\s*"
+        rf"^(?P<name>.+?)\s+\(?(?P<ticker>[A-Z][A-Z.\-]{{0,7}})(?::(?P<cc>[A-Z]{{2}}))?\)?\s*"
         rf"(?P<emoji>(?:[{ROCKET}{DUD}]\s*)+)\s*(?P<body>.*)$",
         re.S,
     )
@@ -91,6 +93,7 @@ def parse_email(raw):
                 "ticker": m.group("ticker").strip(),
                 "emoji": emoji,
                 "kind": "rocket" if ROCKET in emoji else "dud",
+                "country": m.group("cc") or "",
                 "body": m.group("body").strip(),
             })
         elif entries:
@@ -137,6 +140,18 @@ def exchange_slug(ticker, cache, warnings):
         warnings.append(f"{ticker}: couldn't look up the exchange ({e.__class__.__name__}).")
     cache[ticker] = slug
     return slug
+
+
+def canadian_slug(ticker):
+    """TSX unless only the TSX Venture line has prices."""
+    sym = ticker.replace(".", "-")
+    for slug in ("tsx", "tsxv"):
+        try:
+            if not yf.Ticker(sym + YF_SUFFIX[slug]).history(period="5d").empty:
+                return slug
+        except Exception:
+            pass
+    return "tsx"
 
 
 # --------------------------------------------------------------------------- chart
@@ -428,6 +443,8 @@ def main():
     cache = load_cache(cache_path)
     logo_img = load_logo()
     for e in entries:
+        if e.get("country") == "CA" and cache.get(e["ticker"]) not in YF_SUFFIX:
+            cache[e["ticker"]] = canadian_slug(e["ticker"])  # ':CA' in the email = Canadian listing
         slug = exchange_slug(e["ticker"], cache, warnings)
         e["href"] = f"{SITE_BASE}/company/{slug}/{e['ticker']}" if slug else ""
         name = f"{e['ticker']}_institutional.png"
