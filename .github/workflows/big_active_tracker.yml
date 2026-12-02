@@ -1,0 +1,92 @@
+name: Big Active Tracker (daily)
+
+# Daily holdings of transparent active ETFs (Capital Group, JPMorgan, BlackRock, ARK) ->
+# outputs/big-active/Big_Active_Tracker.html + Big_Active_Analysis.html. Not linked from the website yet.
+#
+# History lives on its own branch, big-active-data (holdings.db + Yahoo cache), replaced each run with a
+# single commit so the repo doesn't grow by the database every day. Capital Group / JPMorgan / ARK publish
+# no past holdings: a missed day is gone for good, hence two runs a day (a second chance for late files;
+# a day already stored is skipped).
+
+on:
+  schedule:
+    - cron: "0 15 * * 1-6"    # 10:00 AM ET (EST): yesterday's files are up; Sat picks up Friday
+    - cron: "0 22 * * 1-5"    # 5:00 PM ET backup run
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: big-active-tracker
+  cancel-in-progress: false
+
+jobs:
+  run-big-active:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Load stored history (big-active-data branch)
+        run: |
+          mkdir -p bat-data
+          if git fetch --depth 1 origin big-active-data; then
+            git archive FETCH_HEAD | tar -x -C bat-data
+            echo "loaded: $(ls -la bat-data)"
+          else
+            echo "no data branch yet - first run, starting fresh (iShares history is backfilled)"
+          fi
+          [ -f bat-data/info.json ] || cp scripts/big_active/seed_info.json bat-data/info.json
+
+      - name: Fetch holdings and build pages
+        timeout-minutes: 45
+        env:
+          BAT_DATA: ${{ github.workspace }}/bat-data
+          BAT_OUT: ${{ github.workspace }}/outputs/big-active
+          BAT_NO_RAW: "1"
+          PYTHONIOENCODING: utf-8
+        run: |
+          mkdir -p "$BAT_OUT"
+          python scripts/big_active/tracker.py --backfill 45 --no-open
+          python scripts/big_active/analysis.py
+
+      - name: Save history to big-active-data branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -f bat-data/holdings.db ] || { echo "no database to save"; exit 0; }
+          cd bat-data
+          git init -q -b big-active-data
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add holdings.db info.json
+          git commit -qm "big active data $(date -u +%F) [skip ci]"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" big-active-data
+
+      - name: Commit outputs
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add outputs/big-active/
+          git diff --cached --quiet || git commit -m "chore: update big active tracker [skip ci]"
+          for i in 1 2 3 4 5; do
+            git push && break
+            echo "Push rejected, rebasing onto origin/main and retrying ($i)..."
+            git fetch origin main
+            git rebase origin/main
+            sleep $((RANDOM % 10 + 1))
+          done

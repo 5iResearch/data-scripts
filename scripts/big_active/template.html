@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Active Tracker</title>
+<style>
+:root{--blue:#1F79BE;--orange:#C67A29;--ink:#363636;--muted:#6b7280;--line:#e5e7eb;--bg:#f7f8fa;--buy:#2f8f4e;--sell:#A22A2A;--buyl:#e7f4ea;--selll:#f8e6e6}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px 24px 10px}
+h1{margin:0;font-size:22px;color:var(--ink)}h1 span{color:var(--blue)}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:8px 24px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.grp{display:flex;align-items:center;gap:6px}.grp>label{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 9px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--blue);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chip{border:1px solid var(--line);background:#fff;border-radius:12px;padding:2px 9px;font-size:12px;cursor:pointer}
+.chip.on{border-color:var(--blue);background:#e8f1f9;color:var(--blue)}
+input[type=search]{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;font-size:13px;width:170px}
+nav{display:flex;gap:4px;padding:10px 24px 0}
+nav button{border:1px solid var(--line);border-bottom:0;background:#eef0f3;padding:7px 14px;border-radius:7px 7px 0 0;font:inherit;cursor:pointer;color:var(--muted)}
+nav button.on{background:#fff;color:var(--ink);font-weight:600}
+main{background:#fff;border-top:1px solid var(--line);padding:16px 24px 40px;min-height:60vh}
+.note{background:#fff8ec;border:1px solid #f1dcb8;color:#7a4b12;border-radius:6px;padding:8px 12px;margin:0 0 12px;font-size:13px}
+.note.info{background:#eef5fb;border-color:#cfe2f3;color:#1d4f7a}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:150px}
+.tile .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.tile .v{font-size:20px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:1200px){.two{grid-template-columns:1fr}}
+h2{font-size:16px;margin:4px 0 8px}h2.buy{color:var(--buy)}h2.sell{color:var(--sell)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:46px;background:#fafbfc;text-align:left;font-weight:600;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:6px 6px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+td{padding:5px 6px;border-bottom:1px solid #f0f1f3;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:#f5f9fd}
+.tk{font-weight:700;color:var(--blue)}.nm{color:var(--muted);max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.pos{color:var(--buy)}.neg{color:var(--sell)}
+.barcell{position:relative;min-width:110px}.barcell i{position:absolute;top:5px;bottom:5px;left:0;border-radius:2px;opacity:.22}
+.barcell span{position:relative}
+.tag{display:inline-block;font-size:10.5px;padding:0 5px;border-radius:3px;background:#eef0f3;color:var(--muted);margin-left:3px}
+.tag.ca{background:#fdecec;color:#a22a2a}.tag.new{background:var(--buyl);color:var(--buy)}.tag.exit{background:var(--selll);color:var(--sell)}
+.muted{color:var(--muted)}.small{font-size:12px}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,96vw);background:#fff;box-shadow:-6px 0 24px rgba(0,0,0,.12);transform:translateX(105%);transition:transform .2s;z-index:20;overflow:auto;padding:18px 22px}
+#drawer.open{transform:none}#drawer .x{position:absolute;right:14px;top:10px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+#drawer h3{margin:0 0 2px;font-size:20px}#drawer h4{margin:18px 0 6px;font-size:14px}
+.method p,.method li{max-width:900px}.method h3{margin-top:18px}
+svg text{font-size:10px;fill:var(--muted)}
+.ok{color:var(--buy)}.fail{color:var(--sell);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Big <span>Active</span> Tracker</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<div class="bar">
+  <div class="grp"><label>Window</label><div class="seg" id="win"></div></div>
+  <div class="grp"><label>$</label><div class="seg" id="meas"></div></div>
+  <div class="grp"><label>Rank by</label><div class="seg" id="sort"></div></div>
+  <div class="grp"><label>Style</label><div class="seg" id="sty"></div></div>
+  <div class="grp"><label>Stocks</label><div class="seg" id="reg"></div></div>
+  <div class="grp"><label>Size</label><div class="seg" id="cap"></div></div>
+  <div class="grp"><label>Managers</label><div class="chips" id="iss"></div></div>
+  <div class="grp"><input type="search" id="q" placeholder="Find ticker / name"></div>
+</div>
+<nav id="tabs"></nav>
+<main id="main"></main>
+<div id="drawer"><button class="x" onclick="closeDrawer()">&times;</button><div id="dbody"></div></div>
+
+<script>
+/*__DATA__*/
+const D = DATA;
+const F = D.funds, S = D.stocks, NDATES = D.dates.length;
+const ISSUERS = [...new Set(F.map(f => f.iss))];
+const st = {win: 1, meas: 'act', sort: 'usd', sty: 'Discretionary', reg: 'All', cap: 'All', iss: new Set(ISSUERS), q: '', tab: 'flows'};
+try { Object.assign(st, JSON.parse(localStorage.getItem('bat-state') || '{}'), {iss: new Set(JSON.parse(localStorage.getItem('bat-iss') || 'null') || ISSUERS)}); } catch (e) {}
+const save = () => { const {iss, q, ...rest} = st; localStorage.setItem('bat-state', JSON.stringify(rest)); localStorage.setItem('bat-iss', JSON.stringify([...st.iss])); };
+
+const WINS = [[1, '1D'], [5, '5D'], [21, '1M'], [63, '3M']];
+const fmt$ = k => { // input in $ thousands
+  const v = Math.abs(k) * 1e3, s = k < 0 ? '−' : '';
+  if (v >= 1e9) return s + '$' + (v / 1e9).toFixed(2) + 'B';
+  if (v >= 1e6) return s + '$' + (v / 1e6).toFixed(v >= 1e8 ? 0 : 1) + 'M';
+  if (v >= 1e3) return s + '$' + (v / 1e3).toFixed(0) + 'K';
+  return s + '$' + v.toFixed(0);
+};
+const fmtM = m => m == null ? '—' : (m >= 1e6 ? '$' + (m / 1e6).toFixed(2) + 'T' : m >= 1e3 ? '$' + (m / 1e3).toFixed(m >= 1e4 ? 0 : 1) + 'B' : '$' + m.toFixed(0) + 'M');
+const capOf = m => m == null ? '?' : m >= 10000 ? 'Large' : m >= 2000 ? 'Mid' : 'Small';
+const sgn = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fdate = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-CA', {month: 'short', day: 'numeric', year: 'numeric'}) : '—';
+
+function fundOn(fi) { const f = F[fi]; return st.iss.has(f.iss) && (st.sty === 'All' || f.sty === st.sty); }
+function stockOn(si) {
+  const s = S[si];
+  if (st.reg !== 'All' && s.r !== st.reg) return false;
+  if (st.cap !== 'All' && capOf(s.m) !== st.cap) return false;
+  if (st.q) { const q = st.q.toLowerCase(); if (!(s.t || '').toLowerCase().includes(q) && !(s.n || '').toLowerCase().includes(q)) return false; }
+  return true;
+}
+function windowInfo() {
+  const end = NDATES - 1, start = Math.max(0, end - st.win);
+  const sel = F.map((f, i) => i).filter(fundOn);
+  const covered = sel.filter(i => D.first[i] !== undefined && D.first[i] <= start && F[i].last);
+  return {end, start, sel, covered, full: end - start === st.win};
+}
+
+// aggregate trades over the window for selected + covered funds
+function aggregate() {
+  const w = windowInfo(), cov = new Set(w.covered);
+  const agg = new Map();
+  for (const [si, di, fi, net, act, fl] of D.trades) {
+    if (di <= w.start || di > w.end || !cov.has(fi)) continue;
+    let a = agg.get(si); if (!a) agg.set(si, a = {si, net: 0, act: 0, fb: new Map(), news: 0, exits: 0, shorts: 0});
+    a.net += net; a.act += act;
+    a.fb.set(fi, (a.fb.get(fi) || 0) + (st.meas === 'act' ? act : net));
+    if (fl === 1) a.news++; if (fl === 2) a.exits++; if (fl === 3) a.shorts++;
+  }
+  const rows = [];
+  for (const a of agg.values()) {
+    if (!stockOn(a.si)) continue;
+    a.v = st.meas === 'act' ? a.act : a.net;
+    const m = S[a.si].m; a.imp = m ? a.v / (m * 1e3) * 1e4 : null; // bps of market cap
+    a.nb = [...a.fb.values()].filter(x => x > 0).length; a.ns = [...a.fb.values()].filter(x => x < 0).length;
+    a.iss = [...new Set([...a.fb.entries()].filter(([fi, x]) => Math.sign(x) === Math.sign(a.v)).map(([fi]) => F[fi].iss))];
+    rows.push(a);
+  }
+  let flow = 0; for (const [di, fi, fm] of D.flows) if (di > w.start && di <= w.end && cov.has(fi)) flow += fm;
+  return {w, rows, flow};
+}
+
+function seg(id, opts, key, cb) {
+  const el = document.getElementById(id); el.innerHTML = '';
+  for (const [v, l] of opts) {
+    const b = document.createElement('button'); b.textContent = l; if (st[key] === v) b.className = 'on';
+    b.onclick = () => { st[key] = v; save(); (cb || render)(); controls(); }; el.appendChild(b);
+  }
+}
+function controls() {
+  seg('win', WINS, 'win');
+  seg('meas', [['act', 'Ex-flows'], ['net', 'Total']], 'meas');
+  seg('sort', [['usd', '$'], ['imp', '% of mkt cap']], 'sort');
+  seg('sty', [['Discretionary', 'Stock pickers'], ['All', 'All'], ['Systematic', 'Quant']], 'sty');
+  seg('reg', [['All', 'All'], ['US-listed', 'US-listed'], ['Canada', 'Canada'], ['Intl', 'Intl local']], 'reg');
+  seg('cap', [['All', 'All'], ['Large', 'Large'], ['Mid', 'Mid'], ['Small', 'Small']], 'cap');
+  const iss = document.getElementById('iss'); iss.innerHTML = '';
+  for (const i of ISSUERS) {
+    const c = document.createElement('span'); c.className = 'chip' + (st.iss.has(i) ? ' on' : ''); c.textContent = i;
+    c.onclick = () => { st.iss.has(i) ? st.iss.delete(i) : st.iss.add(i); if (!st.iss.size) ISSUERS.forEach(x => st.iss.add(x)); save(); controls(); render(); };
+    iss.appendChild(c);
+  }
+  const tabs = document.getElementById('tabs'); tabs.innerHTML = '';
+  for (const [k, l] of [['flows', 'Buys & sells'], ['hold', 'Holdings'], ['funds', 'Funds'], ['method', 'How it works']]) {
+    const b = document.createElement('button'); b.textContent = l; if (st.tab === k) b.className = 'on';
+    b.onclick = () => { st.tab = k; save(); controls(); render(); }; tabs.appendChild(b);
+  }
+}
+document.getElementById('q').oninput = e => { st.q = e.target.value.trim(); render(); };
+
+function header() {
+  const ok = F.filter(f => f.st === 'ok').length, aum = F.reduce((a, f) => a + (f.aum || 0), 0);
+  document.getElementById('sub').innerHTML =
+    `What the biggest active ETF managers bought and sold, from their daily holdings files · holdings as of <b>${fdate(D.latest)}</b> · ` +
+    `${F.length} funds, ${fmtM(aum)} · last fetch ${ok}/${F.length} ok · built ${esc(D.built)}`;
+}
+
+function coverageNote(w) {
+  const n = w.sel.length, c = w.covered.length;
+  const span = `${fdate(D.dates[w.start])} → ${fdate(D.dates[w.end])}`;
+  if (NDATES < 2) return `<div class="note">Tracking started ${fdate(D.latest)}. Buys and sells appear after the next daily run (the tracker compares each day's holdings with the day before). Holdings and Funds tabs work now.</div>`;
+  if (c === 0) return `<div class="note">No selected fund has holdings going back to the start of this window (${span}). Pick a shorter window; history builds one day per run.</div>`;
+  const miss = w.sel.filter(i => !w.covered.includes(i)).map(i => F[i].t);
+  return `<div class="note ${c < n ? '' : 'info'}">Window ${span}${w.full ? '' : ' (shorter than asked: history only goes back this far)'} · ` +
+    `${c} of ${n} selected funds have full history for it${c < n ? ` — not counted: ${miss.slice(0, 18).join(', ')}${miss.length > 18 ? '…' : ''}` : ''}.</div>`;
+}
+
+function flowTable(rows, side) {
+  const top = rows.slice(0, 40), mx = Math.max(1, ...top.map(r => Math.abs(r.v)));
+  let h = `<table><thead><tr><th>#</th><th>Stock</th><th class="n">${st.meas === 'act' ? '$ ex-flows' : '$ total'}</th><th class="n" title="$ bought or sold as a share of the company's market cap">bps of cap</th><th class="n" title="funds buying / selling">Funds +/−</th><th>Managers</th><th class="n">Mkt cap</th></tr></thead><tbody>`;
+  top.forEach((r, i) => {
+    const s = S[r.si], col = r.v > 0 ? 'var(--buy)' : 'var(--sell)';
+    h += `<tr class="click" onclick="stockDrawer(${r.si})"><td class="muted">${i + 1}</td>` +
+      `<td><span class="tk">${esc(s.t)}</span> <span class="nm">${esc(s.n)}</span>${s.r === 'Canada' ? '<span class="tag ca">CA</span>' : s.r === 'Intl' ? '<span class="tag">Intl</span>' : ''}${r.news ? '<span class="tag new">new</span>' : ''}${r.exits ? '<span class="tag exit">exit</span>' : ''}</td>` +
+      `<td class="n barcell"><i style="width:${Math.abs(r.v) / mx * 100}%;background:${col}"></i><span class="${sgn(r.v)}">${fmt$(r.v)}</span></td>` +
+      `<td class="n">${r.imp == null ? '—' : r.imp.toFixed(r.imp && Math.abs(r.imp) < 1 ? 2 : 1)}</td>` +
+      `<td class="n"><span class="pos">${r.nb}</span> / <span class="neg">${r.ns}</span></td>` +
+      `<td class="small muted">${esc(r.iss.join(', '))}</td><td class="n">${fmtM(s.m)}</td></tr>`;
+  });
+  if (!top.length) h += `<tr><td colspan="7" class="muted">Nothing in this window with these filters.</td></tr>`;
+  return h + '</tbody></table>';
+}
+
+function renderFlows() {
+  const {w, rows, flow} = aggregate();
+  const key = st.sort === 'imp' ? (r => r.imp ?? 0) : (r => r.v);
+  const buys = rows.filter(r => r.v > 0).sort((a, b) => key(b) - key(a));
+  const sells = rows.filter(r => r.v < 0).sort((a, b) => key(a) - key(b));
+  const tb = buys.reduce((a, r) => a + r.v, 0), ts = sells.reduce((a, r) => a + r.v, 0);
+  let h = coverageNote(w);
+  if (NDATES >= 2 && w.covered.length) {
+    h += `<div class="tiles"><div class="tile"><div class="k">Bought</div><div class="v pos">${fmt$(tb)}</div></div>` +
+      `<div class="tile"><div class="k">Sold</div><div class="v neg">${fmt$(ts)}</div></div>` +
+      `<div class="tile"><div class="k">Net</div><div class="v ${sgn(tb + ts)}">${fmt$(tb + ts)}</div></div>` +
+      `<div class="tile" title="Estimated new money in (creations) minus money out (redemptions), from the share change most holdings had in common"><div class="k">Investor flows into these funds</div><div class="v ${sgn(flow)}">${fmt$(flow * 1e3)}</div></div>` +
+      `<div class="tile"><div class="k">Stocks traded</div><div class="v">${rows.length.toLocaleString()}</div></div></div>`;
+  }
+  h += `<div class="two"><div><h2 class="buy">Top buys</h2>${flowTable(buys, 1)}</div><div><h2 class="sell">Top sells</h2>${flowTable(sells, -1)}</div></div>`;
+  document.getElementById('main').innerHTML = h;
+}
+
+function renderHold() {
+  const agg = new Map();
+  for (const [si, fi, k, wgt] of D.hold) {
+    if (!fundOn(fi) || !stockOn(si)) continue;
+    let a = agg.get(si); if (!a) agg.set(si, a = {si, k: 0, n: 0, iss: new Set()});
+    a.k += k; a.n++; a.iss.add(F[fi].iss);
+  }
+  const rows = [...agg.values()];
+  rows.forEach(a => { const m = S[a.si].m; a.own = m ? a.k / (m * 1e3) * 100 : null; });
+  const sk = st.holdSort || 'k';
+  rows.sort((a, b) => (b[sk] ?? -1) - (a[sk] ?? -1));
+  let h = `<div class="note info">Latest holdings of the selected funds, added up across funds. "% of company" = combined $ held ÷ market cap. Click a column to sort.</div>`;
+  h += `<table><thead><tr><th>#</th><th>Stock</th><th class="n" onclick="st.holdSort='k';renderHold()">$ held</th><th class="n" onclick="st.holdSort='n';renderHold()">Funds holding</th><th class="n" onclick="st.holdSort='own';renderHold()">% of company</th><th>Managers</th><th>Sector</th><th class="n">Mkt cap</th></tr></thead><tbody>`;
+  rows.slice(0, 300).forEach((a, i) => {
+    const s = S[a.si];
+    h += `<tr class="click" onclick="stockDrawer(${a.si})"><td class="muted">${i + 1}</td><td><span class="tk">${esc(s.t)}</span> <span class="nm">${esc(s.n)}</span>${s.r === 'Canada' ? '<span class="tag ca">CA</span>' : s.r === 'Intl' ? '<span class="tag">Intl</span>' : ''}</td>` +
+      `<td class="n">${fmt$(a.k)}</td><td class="n">${a.n}</td><td class="n">${a.own == null ? '—' : a.own.toFixed(a.own < 0.1 ? 3 : 2) + '%'}</td>` +
+      `<td class="small muted">${esc([...a.iss].join(', '))}</td><td class="small muted">${esc(s.s)}</td><td class="n">${fmtM(s.m)}</td></tr>`;
+  });
+  h += `</tbody></table><p class="muted small">Showing ${Math.min(300, rows.length)} of ${rows.length.toLocaleString()} stocks.</p>`;
+  document.getElementById('main').innerHTML = h;
+}
+
+function renderFunds() {
+  let h = `<div class="note info">Fund filters (Style, Managers) apply on the other tabs. "Investor flow" = estimated creations minus redemptions on the latest day, from the share change most holdings had in common.</div>`;
+  h += `<table><thead><tr><th>Fund</th><th>Name</th><th>Manager</th><th>Focus</th><th>Style</th><th class="n">Assets</th><th class="n">Holdings</th><th>Holdings as of</th><th class="n">Days stored</th><th class="n">Investor flow</th><th>Last fetch</th></tr></thead><tbody>`;
+  F.forEach((f, i) => {
+    h += `<tr class="click" onclick="fundDrawer(${i})" style="${fundOn(i) ? '' : 'opacity:.45'}"><td class="tk">${f.t}</td><td class="nm" style="max-width:300px">${esc(f.name)}</td><td>${esc(f.iss)}</td><td>${f.foc}</td><td>${f.sty}</td>` +
+      `<td class="n">${fmtM(f.aum)}</td><td class="n">${f.n ?? '—'}</td><td>${fdate(f.last)}</td><td class="n">${f.nd}</td>` +
+      `<td class="n ${sgn(f.flow)}">${f.flow == null ? '—' : (f.flow >= 0 ? '+' : '−') + '$' + Math.abs(f.flow).toFixed(1) + 'M'}</td>` +
+      `<td class="${f.st === 'ok' ? 'ok' : 'fail'} small" title="${esc(f.det)}">${f.st || '—'}</td></tr>`;
+  });
+  document.getElementById('main').innerHTML = h + '</tbody></table>';
+}
+
+function renderMethod() {
+  document.getElementById('main').innerHTML = `<div class="method">
+<h3>What this is</h3>
+<p>US active ETFs must post their full holdings every day. When the big active houses run strategies as ETFs, those files show what the managers are buying and selling, a day after the fact instead of a quarter later. The tracker downloads each fund's file every day, compares it with the day before and adds up the changes across funds. Same idea as Bloomberg Intelligence's Blue Horseshoe tool; this is our own build from the public files.</p>
+<h3>Funds covered</h3>
+<p>${F.length} transparent active ETFs from Capital Group, JPMorgan, BlackRock (iShares active) and ARK, about ${fmtM(F.reduce((a, f) => a + (f.aum || 0), 0))}. Not covered: Fidelity's stock-picking ETFs (FBCG, FMAG...) only disclose monthly; T. Rowe Price's files sit behind a keyed API; Dimensional and Avantis have no public daily file we could find. Canadian-listed active ETFs aren't required to post daily holdings and none of the issuers we checked do, so Canada shows up through the Canadian stocks these managers own and trade (tagged <span class="tag ca">CA</span>).</p>
+<h3>How a trade is measured</h3>
+<ul>
+<li><b>$ total</b> = change in shares × latest price, for every holding, summed across funds.</li>
+<li><b>$ ex-flows</b> strips out buying and selling forced by investors putting money in or taking it out. When an ETF takes in new money, most holdings go up by the same percentage; the tracker uses the median share change across holdings as that "flow" factor and only counts trades beyond it. This is the better read on what managers <i>chose</i> to do. Income funds like JEPI and JEPQ move mostly with flows.</li>
+<li><b>bps of cap</b> = $ traded ÷ company market cap × 10,000 (1 bp = 0.01%). It lifts smaller names where the same $ matters more (market caps from Yahoo, refreshed weekly).</li>
+<li><b>Funds +/−</b> = how many funds bought vs sold it in the window. Several managers moving the same way says more than one big trade.</li>
+<li>Different listings and share classes of the same company are combined (by CUSIP issuer code), e.g. GOOGL+GOOG, AEM on TSX and NYSE. Foreign local listings stay separate and have no market-cap figure.</li>
+<li>Short positions (BFLX can short) are left out: only long holdings and their changes are counted.</li>
+<li>Stock splits are filtered out (shares jump while value doesn't). Changes under ${fmt$(D.min_trade / 1e3)} per fund per day are left out of the page.</li>
+<li>Dates: each fund's file is dated to the trading day it reflects (ARK files carry the next business day and are shifted back one day).</li>
+</ul>
+<h3>Caveats</h3>
+<ul>
+<li>This is only the ETF slice of each manager. Capital Group, JPMorgan and BlackRock run far more money in mutual funds and separate accounts, which still report quarterly.</li>
+<li>History builds one day per run; iShares funds were backfilled from BlackRock's site. Longer windows only count funds with holdings going back to the start of the window (the note above each table says which).</li>
+<li>"Quant" funds (DYNF, THRO, JMEE) trade by rules, so their trades say less about manager views; they are off by default.</li>
+<li>Issuer files sometimes change format or arrive late. A failed fetch shows on the Funds tab; that fund's next change then covers two days.</li>
+</ul></div>`;
+}
+
+function spark(series) { // series: [[dateIdx, $k]]
+  if (!series.length) return '';
+  const W = 700, H = 120, pad = 22, n = NDATES, mx = Math.max(1, ...series.map(s => Math.abs(s[1])));
+  const bw = Math.max(2, (W - 2 * pad) / n - 2), y0 = H / 2;
+  let g = `<svg width="100%" viewBox="0 0 ${W} ${H}"><line x1="${pad}" x2="${W - pad}" y1="${y0}" y2="${y0}" stroke="#ddd"/>`;
+  for (const [di, v] of series) {
+    const x = pad + di * (W - 2 * pad) / n, h = Math.abs(v) / mx * (H / 2 - 12);
+    g += `<rect x="${x}" y="${v > 0 ? y0 - h : y0}" width="${bw}" height="${Math.max(1, h)}" fill="${v > 0 ? 'var(--buy)' : 'var(--sell)'}"><title>${D.dates[di]}: ${fmt$(v)}</title></rect>`;
+  }
+  g += `<text x="${pad}" y="${H - 2}">${fdate(D.dates[0])}</text><text x="${W - pad}" y="${H - 2}" text-anchor="end">${fdate(D.dates[n - 1])}</text></svg>`;
+  return g;
+}
+
+function stockDrawer(si) {
+  const s = S[si], w = windowInfo();
+  const hold = D.hold.filter(r => r[0] === si).sort((a, b) => b[2] - a[2]);
+  const tr = D.trades.filter(r => r[0] === si && fundOn(r[2])).sort((a, b) => b[1] - a[1] || Math.abs(b[4]) - Math.abs(a[4]));
+  const byDay = new Map(); tr.forEach(r => byDay.set(r[1], (byDay.get(r[1]) || 0) + (st.meas === 'act' ? r[4] : r[3])));
+  const tot = hold.filter(r => fundOn(r[1])).reduce((a, r) => a + r[2], 0);
+  let h = `<h3><span class="tk">${esc(s.t)}</span> ${esc(s.n)}</h3><div class="muted">${s.r}${s.s ? ' · ' + esc(s.s) : ''} · market cap ${fmtM(s.m)}${s.m ? ` · selected funds own ${(tot / (s.m * 1e3) * 100).toFixed(3)}%` : ''}${s.y ? ` · <a href="https://finance.yahoo.com/quote/${encodeURIComponent(s.y)}" target="_blank">Yahoo</a>` : ''}</div>`;
+  h += `<h4>Daily net ${st.meas === 'act' ? 'buying ex-flows' : 'buying'} (selected funds)</h4>${spark([...byDay.entries()])}`;
+  h += `<h4>Who holds it (latest)</h4><table><thead><tr><th>Fund</th><th>Manager</th><th class="n">$ held</th><th class="n">Weight</th></tr></thead><tbody>`;
+  hold.forEach(r => { const f = F[r[1]]; h += `<tr style="${fundOn(r[1]) ? '' : 'opacity:.45'}"><td class="tk">${f.t}</td><td>${esc(f.iss)} <span class="muted small">${f.sty === 'Systematic' ? 'quant' : ''}</span></td><td class="n">${fmt$(r[2])}</td><td class="n">${r[3].toFixed(2)}%</td></tr>`; });
+  if (!hold.length) h += `<tr><td colspan="4" class="muted">No longer held by any tracked fund.</td></tr>`;
+  h += `</tbody></table><h4>Trades (selected funds, newest first)</h4><table><thead><tr><th>Date</th><th>Fund</th><th class="n">$ total</th><th class="n">$ ex-flows</th><th></th></tr></thead><tbody>`;
+  tr.slice(0, 200).forEach(r => { const f = F[r[2]]; h += `<tr><td>${fdate(D.dates[r[1]])}</td><td class="tk">${f.t}</td><td class="n ${sgn(r[3])}">${fmt$(r[3])}</td><td class="n ${sgn(r[4])}">${fmt$(r[4])}</td><td>${r[5] === 1 ? '<span class="tag new">new</span>' : r[5] === 2 ? '<span class="tag exit">exit</span>' : ''}</td></tr>`; });
+  if (!tr.length) h += `<tr><td colspan="5" class="muted">No trades recorded yet.</td></tr>`;
+  document.getElementById('dbody').innerHTML = h + '</tbody></table>';
+  document.getElementById('drawer').classList.add('open');
+}
+
+function fundDrawer(fi) {
+  const f = F[fi], w = windowInfo();
+  const agg = new Map();
+  for (const [si, di, f2, net, act, fl] of D.trades) {
+    if (f2 !== fi || di <= w.start || di > w.end) continue;
+    const a = agg.get(si) || {si, v: 0, fl: 0}; a.v += st.meas === 'act' ? act : net; a.fl = a.fl || fl; agg.set(si, a);
+  }
+  const rows = [...agg.values()].sort((a, b) => b.v - a.v);
+  const flows = D.flows.filter(r => r[1] === fi).map(r => [r[0], r[2] * 1e3]);
+  const hold = D.hold.filter(r => r[1] === fi).sort((a, b) => b[2] - a[2]).slice(0, 15);
+  let h = `<h3><span class="tk">${f.t}</span> ${esc(f.name)}</h3><div class="muted">${esc(f.iss)} · ${f.foc} · ${f.sty} · ${fmtM(f.aum)} · ${f.n} holdings · as of ${fdate(f.last)} · ${f.nd} days stored</div>`;
+  h += `<h4>Estimated investor flows (creations − redemptions)</h4>${flows.length ? spark(flows) : '<p class="muted">Needs two days of holdings.</p>'}`;
+  const tbl = (list, title) => `<h4>${title}</h4><table><tbody>${list.map(a => `<tr class="click" onclick="stockDrawer(${a.si})"><td><span class="tk">${esc(S[a.si].t)}</span> <span class="nm">${esc(S[a.si].n)}</span>${a.fl === 1 ? '<span class="tag new">new</span>' : a.fl === 2 ? '<span class="tag exit">exit</span>' : ''}</td><td class="n ${sgn(a.v)}">${fmt$(a.v)}</td></tr>`).join('') || '<tr><td class="muted">None in this window.</td></tr>'}</tbody></table>`;
+  h += `<div class="two"><div>${tbl(rows.filter(a => a.v > 0).slice(0, 15), 'Biggest buys (' + WINS.find(x => x[0] === st.win)[1] + ')')}</div><div>${tbl(rows.filter(a => a.v < 0).reverse().slice(0, 15), 'Biggest sells')}</div></div>`;
+  h += `<h4>Top holdings</h4><table><tbody>${hold.map(r => `<tr class="click" onclick="stockDrawer(${r[0]})"><td><span class="tk">${esc(S[r[0]].t)}</span> <span class="nm">${esc(S[r[0]].n)}</span></td><td class="n">${fmt$(r[2])}</td><td class="n">${r[3].toFixed(2)}%</td></tr>`).join('')}</tbody></table>`;
+  if (f.st !== 'ok') h += `<p class="fail">Last fetch: ${esc(f.det)}</p>`;
+  document.getElementById('dbody').innerHTML = h;
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+function render() {
+  header();
+  ({flows: renderFlows, hold: renderHold, funds: renderFunds, method: renderMethod})[st.tab]();
+}
+controls(); render();
+</script>
+</body>
+</html>
