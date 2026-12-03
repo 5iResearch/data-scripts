@@ -1,0 +1,32 @@
+{
+  "as_of": "2026-12-03",
+  "blog_title": "Benchmark Beaters Weekly: 98 Stocks Beating Their Benchmarks (December 3, 2026)",
+  "email_subject": "Benchmark Beaters: DCBO & CRL lead 98 stocks beating the market",
+  "preview_text": "22 Canadian and 76 U.S. names at six-month relative highs. Full table and charts inside.",
+  "intro": [
+    "The latest Benchmark Beaters screen (as of December 3, 2026) found 98 Canadian and U.S. stocks outperforming their benchmarks, each hitting a new six-month relative high in the last five trading days.",
+    "In Canada, 22 stocks made a fresh six-month high relative to the TSX Composite, 9 of them new to the list this week. Docebo Inc. (DCBO) leads with a +114% six-month return, and Industrials is the most represented sector with 6 names.",
+    "In the U.S., 76 stocks made a fresh six-month high relative to the S&P 500, 10 of them new to the list this week. Charles River Laboratories International Inc. (CRL) leads with a +94% six-month return, and Industrials is the most represented sector with 15 names."
+  ],
+  "total": 98,
+  "stats": {
+    "cdn": {
+      "count": 22,
+      "new": 9,
+      "streak": 7,
+      "top_sector": "Industrials",
+      "top_sector_n": 6
+    },
+    "us": {
+      "count": 76,
+      "new": 10,
+      "streak": 15,
+      "top_sector": "Industrials",
+      "top_sector_n": 15
+    }
+  },
+  "workbook": "Benchmark_Beaters_2026-12-03.xlsx",
+  "image_url": "https://5iresearch.github.io/data-scripts/outputs/benchmark-beaters-weekly/2026-12-03/teaser.png",
+  "table_url": "{{TABLE_PDF_URL}}",
+  "charts_url": "{{CHARTS_PDF_URL}}"
+}
