@@ -1,32 +1,32 @@
 {
-  "as_of": "2026-12-04",
-  "blog_title": "Benchmark Beaters Weekly: 77 Stocks Beating Their Benchmarks (December 4, 2026)",
-  "email_subject": "Benchmark Beaters: DCBO & OKTA lead 77 stocks beating the market",
-  "preview_text": "30 Canadian and 47 U.S. names at six-month relative highs. Full table and charts inside.",
+  "as_of": "2026-12-08",
+  "blog_title": "Benchmark Beaters Weekly: 113 Stocks Beating Their Benchmarks (December 8, 2026)",
+  "email_subject": "Benchmark Beaters: DCBO & MRNA lead 113 stocks beating the market",
+  "preview_text": "30 Canadian and 83 U.S. names at six-month relative highs. Full table and charts inside.",
   "intro": [
-    "The latest Benchmark Beaters screen (as of December 4, 2026) found 77 Canadian and U.S. stocks outperforming their benchmarks, each hitting a new six-month relative high in the last five trading days.",
-    "In Canada, 30 stocks made a fresh six-month high relative to the TSX Composite, 16 of them new to the list this week. Docebo Inc. (DCBO) leads with a +114% six-month return, and Industrials is the most represented sector with 9 names.",
-    "In the U.S., 47 stocks made a fresh six-month high relative to the S&P 500, 20 of them new to the list this week. Okta Inc. (OKTA) leads with a +95% six-month return, and Industrials is the most represented sector with 14 names."
+    "The latest Benchmark Beaters screen (as of December 8, 2026) found 113 Canadian and U.S. stocks outperforming their benchmarks, each hitting a new six-month relative high in the last five trading days.",
+    "In Canada, 30 stocks made a fresh six-month high relative to the TSX Composite, 15 of them new to the list this week. Docebo Inc. (DCBO) leads with a +107% six-month return, and Industrials is the most represented sector with 8 names.",
+    "In the U.S., 83 stocks made a fresh six-month high relative to the S&P 500, 43 of them new to the list this week. Moderna Inc. (MRNA) leads with a +420% six-month return, and Health Care is the most represented sector with 18 names."
   ],
-  "total": 77,
+  "total": 113,
   "stats": {
     "cdn": {
       "count": 30,
-      "new": 16,
-      "streak": 9,
+      "new": 15,
+      "streak": 8,
       "top_sector": "Industrials",
-      "top_sector_n": 9
+      "top_sector_n": 8
     },
     "us": {
-      "count": 47,
-      "new": 20,
-      "streak": 9,
-      "top_sector": "Industrials",
-      "top_sector_n": 14
+      "count": 83,
+      "new": 43,
+      "streak": 19,
+      "top_sector": "Health Care",
+      "top_sector_n": 18
     }
   },
-  "workbook": "Benchmark_Beaters_2026-12-04.xlsx",
-  "image_url": "https://5iresearch.github.io/data-scripts/outputs/benchmark-beaters-weekly/2026-12-04/teaser.png",
+  "workbook": "Benchmark_Beaters_2026-12-08.xlsx",
+  "image_url": "https://5iresearch.github.io/data-scripts/outputs/benchmark-beaters-weekly/2026-12-08/teaser.png",
   "table_url": "{{TABLE_PDF_URL}}",
   "charts_url": "{{CHARTS_PDF_URL}}"
 }
