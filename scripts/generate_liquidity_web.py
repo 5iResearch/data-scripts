@@ -114,7 +114,8 @@ def monthly(s: pd.Series, lag_days: int = 0, lag_months: int = 0) -> pd.Series:
     s = s.copy()
     s.index = s.index + pd.Timedelta(days=lag_days)
     m = s.resample("ME").last()
-    return m.shift(lag_months) if lag_months else m
+    # shift by calendar months (not rows) so the latest release lands in the month it was published
+    return m.shift(lag_months, freq="ME") if lag_months else m
 
 
 def yoy(s):
@@ -141,7 +142,9 @@ def build_inputs():
     rrp = monthly(f["RRPONTSYD"] * 1000, 1)
     ecb_usd = monthly(f["ECBASSETSW"], 7) * monthly(f["DEXUSEU"], 3)
     boj_usd = monthly(f["JPNASSETS"], 0, 1) * 100 / monthly(f["DEXJPUS"], 3)
-    g3 = pd.concat([fed_bs, ecb_usd, boj_usd], axis=1).dropna().sum(axis=1)
+    g3_parts = pd.concat([fed_bs, ecb_usd, boj_usd], axis=1)
+    g3_parts.iloc[-1] = g3_parts.iloc[-1].fillna(g3_parts.iloc[-2])   # month in progress only
+    g3 = g3_parts.dropna().sum(axis=1)
     net_liq = (fed_bs - tga - rrp.reindex(fed_bs.index).fillna(0)).dropna()
     m2 = monthly(f["M2SL"], 0, 1)
     dxy = px["DX-Y.NYB"].resample("ME").last()
@@ -149,10 +152,11 @@ def build_inputs():
     nfci = monthly(f["NFCI"], 5)
     sloos = monthly(f["DRTSCILM"], 0, 1)
     dff = f["DFF"].resample("ME").mean()
+    dff.iloc[-1] = f["DFF"].iloc[-1]   # month in progress: the rate in force now, not a partial-month average
 
     boc_bs = monthly(b["V36610"], 1)
     m2pp = monthly(b["V41552801"], 0, 2)
-    on_rate = b["STATIC_ATABLE_V39079"].resample("ME").last()
+    on_rate = b["STATIC_ATABLE_V39079"].resample("ME").last().ffill()   # rate in force (series only posts on decision days)
     slos_ca = monthly(b["SLOS_BUS_LEND"], 0, 2)
     usdcad = monthly(f["DEXCAUS"], 3)
 
@@ -173,14 +177,17 @@ def build_inputs():
         "Canadian dollar": -yoy(usdcad),
         "Canada bank lending": -slos_ca,
     }
-    last_full = pd.Timestamp.today().normalize().replace(day=1) - pd.Timedelta(days=1)
-    idx = pd.date_range("1990-01-31", last_full + pd.offsets.MonthEnd(0), freq="ME")
+    # Through the CURRENT month: the last point is month to date (daily/weekly inputs at their latest
+    # values; monthly inputs not yet released for it carry their last published value forward one month).
+    now_month = pd.Timestamp.today().normalize() + pd.offsets.MonthEnd(0)
+    idx = pd.date_range("1990-01-31", now_month, freq="ME")
     quarterly = {"US bank lending", "Canada bank lending"}
 
     def zframe(d):
         sig = pd.DataFrame(d).reindex(idx)
         for c in quarterly & set(sig.columns):
             sig[c] = sig[c].ffill(limit=3)
+        sig.iloc[-1] = sig.iloc[-1].fillna(sig.iloc[-2])
         return sig.apply(expanding_z)
 
     z_us, z_ca = zframe(us), zframe(ca)
@@ -216,6 +223,9 @@ def plot_composite(comp, price, market: str, index_name: str) -> go.Figure:
                              hovertemplate="6-month change: %{y:+.2f}<extra></extra>"), row=2, col=1)
     fig.add_hline(y=0, line_color=MUTED, line_width=1.2, row=2, col=1)
     last = comp.iloc[-1]
+    fig.add_trace(go.Scatter(x=[cd[-1]], y=[round(float(last), 3)], mode="markers", showlegend=False,
+                             marker=dict(size=9, color="white", line=dict(color=INK, width=2)),
+                             hovertemplate=f"{comp.index[-1]:%B} to date: %{{y:+.2f}}<extra></extra>"), row=2, col=1)
     fig.add_annotation(x=cd[-1], y=last, xref="x2", yref="y2", text=f"<b>{last:+.2f}</b>", showarrow=False,
                        xanchor="left", xshift=6, font=dict(size=14, color=ORANGE if last < 0 else BLUE))
     base_layout(fig, f"<b>{market} Liquidity Composite</b>  ·  with the {index_name}", windows,
@@ -251,6 +261,16 @@ def plot_heatmap(z: pd.DataFrame, market: str, split_after: int | None = None) -
     return fig
 
 
+def now_note(comp, z, market):
+    """One line: month to date vs last month, and the inputs that moved it most."""
+    d = (z.iloc[-1] - z.iloc[-2]).dropna()
+    d = d[d.abs() >= 0.05].sort_values(key=abs, ascending=False).head(3)
+    moves = ", ".join(f"{k} {v:+.2f}" for k, v in d.items()) or "no input moved by more than 0.05"
+    return (f'<p class="now"><b>{comp.index[-1]:%B} so far: {comp.iloc[-1]:+.2f}</b> '
+            f'(vs {comp.iloc[-2]:+.2f} at the end of {comp.index[-2]:%B}). Biggest moves this month: {moves}. '
+            f'Monthly inputs not yet published for {comp.index[-1]:%B} are carried at their last value.</p>')
+
+
 def build_report() -> str:
     data = build_inputs()
     comp_ca, z_ca, tsx = data["ca"]
@@ -258,13 +278,13 @@ def build_report() -> str:
     for nm, c in (("Canada", comp_ca), ("US", comp_us)):
         print(f"  {nm} composite {c.index[-1]:%b %Y}: {c.iloc[-1]:+.2f}")
     return "\n".join([
-        '<div class="section"><h2>Canada</h2></div>',
+        f'<div class="section"><h2>Canada</h2>{now_note(comp_ca, z_ca, "Canada")}</div>',
         fig_to_div(plot_composite(comp_ca, tsx, "Canada", "S&P/TSX Composite")),
         fig_to_div(plot_heatmap(z_ca, "Canada", split_after=5)),
-        '<div class="section"><h2>United States</h2></div>',
+        f'<div class="section"><h2>United States</h2>{now_note(comp_us, z_us, "US")}</div>',
         fig_to_div(plot_composite(comp_us, spx, "US", "S&P 500")),
         fig_to_div(plot_heatmap(z_us, "US")),
-    ]), comp_ca.index[-1]
+    ]), comp_ca.index[-2]
 
 
 PAGE_TEMPLATE = """<!DOCTYPE html>
@@ -286,13 +306,14 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   .sw {{ display: inline-block; width: 22px; height: 10px; border-radius: 2px; margin: 0 6px 0 2px; vertical-align: middle; }}
   .section {{ padding: 16px 16px 0; }}
   .section h2 {{ margin: 0; font-size: 23px; color: #363636; border-bottom: 3px solid #C67A29; display: inline-block; padding-bottom: 4px; }}
+  .now {{ margin: 10px 0 0; font-size: 15px; color: #363636; }}
   .source {{ color: #555555; font-size: 14px; padding: 20px 16px 0; border-top: 1px solid #E6E6E6; margin-top: 24px; }}
 </style>
 </head>
 <body>
 <header>
   <h1>Global Liquidity Index</h1>
-  <div class="meta">Updated {date_str} &middot; Monthly data through {data_month}</div>
+  <div class="meta">Updated {date_str} &middot; Monthly data through {data_month}, plus {now_month} to date</div>
 </header>
 <div class="intro">
   <p>The liquidity composite tracks whether money and credit conditions are looser or tighter than normal. It combines
@@ -321,7 +342,8 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     charts, last_month = build_report()
     html = PAGE_TEMPLATE.format(fit_js=FIT_AXES_JS, date_str=datetime.now().strftime("%B %d, %Y"),
-                                data_month=last_month.strftime("%B %Y"), charts=charts)
+                                data_month=last_month.strftime("%B %Y"),
+                                now_month=(last_month + pd.offsets.MonthEnd(1)).strftime("%B"), charts=charts)
     out_path = os.path.join(OUTPUT_DIR, "Liquidity_Index.html")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(with_fullscreen(html))
