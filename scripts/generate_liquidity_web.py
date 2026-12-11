@@ -211,16 +211,20 @@ def plot_composite(comp, price, market: str, index_name: str) -> go.Figure:
                              line=dict(width=0), hoverinfo="skip"), row=2, col=1)
     fig.add_trace(go.Scatter(x=cd, y=L(comp), mode="lines", line=dict(color=INK, width=1.8), name="Liquidity composite",
                              hovertemplate="Liquidity composite: %{y:+.2f}<extra></extra>"), row=2, col=1)
+    imp = comp.diff(6)   # 6-month change ("impulse"): turns before the level
+    fig.add_trace(go.Scatter(x=cd, y=L(imp), mode="lines", line=dict(color=BLUE, width=1.4, dash="dot"), name="6-month change",
+                             hovertemplate="6-month change: %{y:+.2f}<extra></extra>"), row=2, col=1)
     fig.add_hline(y=0, line_color=MUTED, line_width=1.2, row=2, col=1)
     last = comp.iloc[-1]
     fig.add_annotation(x=cd[-1], y=last, xref="x2", yref="y2", text=f"<b>{last:+.2f}</b>", showarrow=False,
                        xanchor="left", xshift=6, font=dict(size=14, color=ORANGE if last < 0 else BLUE))
     base_layout(fig, f"<b>{market} Liquidity Composite</b>  ·  with the {index_name}", windows,
-                fit=[dict(ax="yaxis", tr=[0], log=True), dict(ax="yaxis2", tr=[3], inc=[0], step=0.5)],
+                fit=[dict(ax="yaxis", tr=[0], log=True), dict(ax="yaxis2", tr=[3, 4], inc=[0], step=0.5)],
                 xaxes=["xaxis", "xaxis2"], height=680)
     fig.update_yaxes(title_text=index_name, row=1, col=1, type="log", tickformat=",.0f",
                      tickvals=log_ticks(price.min(), price.max()), **AXIS_STYLE)
-    lo, hi = np.floor(min(comp.min(), 0) * 2 - 0.3) / 2, np.ceil(max(comp.max(), 0) * 2 + 0.3) / 2
+    both = pd.concat([comp, imp])
+    lo, hi = np.floor(min(both.min(), 0) * 2 - 0.3) / 2, np.ceil(max(both.max(), 0) * 2 + 0.3) / 2
     fig.update_yaxes(title_text="z-score (+ = looser)",
                      row=2, col=1, range=[lo, hi], tickformat="+.1f", **AXIS_STYLE)
     return fig
@@ -299,8 +303,11 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   inputs to its five domestic ones, because the TSX trades heavily on global money. Historically it has mattered more for
   the TSX than the US version has for the S&amp;P 500: when the Canadian composite first dropped below zero after at least
   six months above it, the TSX fell 10% or more within a year in 6 of 9 cases.</p>
+  <p>The dotted line is the composite's 6-month change. It turns before the composite itself, crossing zero when liquidity
+  starts improving or fading, and since 2009 it has been the more consistent of the two as a signal for both the TSX and the S&amp;P 500.</p>
   <p class="legend"><span class="sw" style="background:#1F79BE"></span>Looser than normal
   &nbsp;&nbsp;<span class="sw" style="background:#C67A29"></span>Tighter than normal
+  &nbsp;&nbsp;<span style="display:inline-block;width:22px;border-top:2px dotted #1F79BE;margin:0 6px 0 2px;vertical-align:middle"></span>6-month change in the composite
   &nbsp;&nbsp;Composites start in 1995. Inputs with shorter histories join as they become available.</p>
 </div>
 {charts}
