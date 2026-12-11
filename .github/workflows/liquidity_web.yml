@@ -1,0 +1,50 @@
+name: Global Liquidity Index (Website)
+
+on:
+  schedule:
+    - cron: "30 7 * * 1"   # 7:30 AM UTC Mondays: monthly model, weekly refresh picks up new releases and each new month end
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-liquidity-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Run Global Liquidity Index website report
+        timeout-minutes: 15
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: |
+          cd scripts
+          python generate_liquidity_web.py
+
+      - name: Commit outputs
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add outputs/liquidity/
+          git diff --cached --quiet || git commit -m "chore: update Global Liquidity Index website report [skip ci]"
+          for i in 1 2 3 4 5; do
+            git push && break
+            echo "Push rejected, rebasing onto origin/main and retrying ($i)..."
+            git fetch origin main
+            git rebase origin/main
+            sleep $((RANDOM % 10 + 1))
+          done
