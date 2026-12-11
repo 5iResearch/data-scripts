@@ -51,8 +51,9 @@ THEME_CLR = {
     "Crypto": "#F7931A",
     "ARK": "#A855F7",
     "Defense & Space": "#A8A29E",
-    "Nuclear": "#EAB308",
+    "Power & Nuclear": "#EAB308",
     "Cybersecurity": "#14B8A6",
+    "Metals & Mining": "#C2410C",
 }
 THEME_UNIVERSE = [
     ("Semiconductors", "SMH", "AI & Tech"),
@@ -67,8 +68,12 @@ THEME_UNIVERSE = [
     ("ARK Fintech", "ARKF", "ARK"),
     ("Space", "UFO", "Defense & Space"),
     ("Drones", "DRNZ", "Defense & Space"),
-    ("Nuclear", "NUKZ", "Nuclear"),
+    ("Nuclear", "NUKZ", "Power & Nuclear"),
+    ("Grid & AI Power", "GRID", "Power & Nuclear"),
     ("Cybersecurity", "CIBR", "Cybersecurity"),
+    ("Copper Miners", "COPX", "Metals & Mining"),
+    ("Gold Miners", "GDX", "Metals & Mining"),
+    ("Rare Earths", "REMX", "Metals & Mining"),
 ]
 
 
