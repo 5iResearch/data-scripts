@@ -32,8 +32,7 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: |
-          cd scripts
-          python generate_liquidity_web.py
+          python scripts/generate_liquidity_web.py
 
       - name: Commit outputs
         run: |
