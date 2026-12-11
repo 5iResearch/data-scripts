@@ -51,11 +51,41 @@ def _get(url, params=None, attempts=4):
             time.sleep(3 * (i + 1))
 
 
-def fred(sid: str) -> pd.Series:
+CACHE_DIR = os.path.join(OUTPUT_DIR, "cache")
+STALE = []   # series that fell back to the cache this run
+
+
+def annotate(level: str, msg: str):
+    """Print a GitHub Actions annotation: it shows on the run's summary page without opening the log."""
+    print(f"::{level}::{msg}" if os.environ.get("GITHUB_ACTIONS") else f"{level.upper()}: {msg}")
+
+
+def cached(source: str, sid: str, fetch) -> pd.Series:
+    """Download a series and save a copy; if the download fails, use the last saved copy so one
+    unreachable source doesn't stop the page (the 'data through' month in the header then stops moving)."""
+    path = os.path.join(CACHE_DIR, f"{source}_{sid.replace('.', '_')}.csv")
+    try:
+        s = fetch(sid)
+        if s.empty:
+            raise ValueError("no observations")
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        s.rename(sid).to_csv(path)
+        return s
+    except Exception as e:
+        if not os.path.exists(path):
+            annotate("error", f"{source} {sid}: download failed and no cached copy ({e.__class__.__name__}: {str(e)[:200]})")
+            raise
+        STALE.append(f"{source} {sid}")
+        print(f"    {source} {sid}: download failed ({e.__class__.__name__}: {str(e)[:120]}), using cached copy")
+        s = pd.read_csv(path, index_col=0, parse_dates=True).iloc[:, 0]
+        return s.dropna()
+
+
+def _fred(sid: str) -> pd.Series:
     # fredgraph.csv (no key) times out from here and from GitHub runners, so the API key is required
     key = os.environ.get("FRED_API_KEY")
     if not key:
-        raise RuntimeError("FRED_API_KEY is not set (add it as a repository secret for the GitHub workflow)")
+        raise RuntimeError("FRED_API_KEY is not set (add it as a repository secret: Settings > Secrets and variables > Actions)")
     j = _get("https://api.stlouisfed.org/fred/series/observations",
              dict(series_id=sid, api_key=key, file_type="json", observation_start="1980-01-01")).json()
     s = pd.Series({o["date"]: o["value"] for o in j["observations"]})
@@ -63,11 +93,19 @@ def fred(sid: str) -> pd.Series:
     return pd.to_numeric(s, errors="coerce").dropna().sort_index()
 
 
-def valet(sid: str) -> pd.Series:
+def _valet(sid: str) -> pd.Series:
     j = _get(f"https://www.bankofcanada.ca/valet/observations/{sid}/json", dict(start_date="1980-01-01")).json()
     s = pd.Series({o["d"]: o[sid]["v"] for o in j["observations"] if sid in o and o[sid].get("v") not in (None, "")})
     s.index = pd.to_datetime(s.index)
     return pd.to_numeric(s, errors="coerce").dropna().sort_index()
+
+
+def fred(sid: str) -> pd.Series:
+    return cached("FRED", sid, _fred)
+
+
+def valet(sid: str) -> pd.Series:
+    return cached("BoC", sid, _valet)
 
 
 def monthly(s: pd.Series, lag_days: int = 0, lag_months: int = 0) -> pd.Series:
@@ -284,4 +322,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        annotate("error", f"Liquidity page failed: {e.__class__.__name__}: {str(e)[:300]}")
+        raise
+    if STALE:
+        hint = " FRED_API_KEY is not set." if not os.environ.get("FRED_API_KEY") else ""
+        annotate("warning", f"Used cached data for {len(STALE)} series ({', '.join(STALE[:8])}{'...' if len(STALE) > 8 else ''}).{hint}")
