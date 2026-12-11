@@ -86,6 +86,34 @@ def fetch_cboe_index(name: str) -> pd.Series:
     return s
 
 
+def aligned_cboe(names, yahoo=True) -> pd.DataFrame:
+    """CBOE closes for several VIX-family indexes on dates where ALL of them have a
+    close. CBOE posts each file separately, so on some evenings one file has today
+    and another does not; forward-filling each one on its own then mixes two days
+    (e.g. yesterday's VIX over today's VIX3M). Days that CBOE hasn't posted for
+    every index yet are filled from Yahoo, completed sessions only."""
+    df = pd.DataFrame({n: fetch_cboe_index(n) for n in names})
+    if yahoo:
+        try:
+            last = df.dropna().index.max()
+            y = yf.download([f"^{n}" for n in names], start=last + timedelta(days=1),
+                            auto_adjust=False, progress=False)["Close"]
+            y.columns = [str(c).lstrip("^") for c in y.columns]
+            y.index = pd.to_datetime(y.index).tz_localize(None)
+            today_ny = pd.Timestamp.now(tz="America/New_York")
+            # today's row only counts once the 4:15pm ET VIX close has printed
+            cutoff = today_ny.normalize().tz_localize(None)
+            if today_ny.hour * 60 + today_ny.minute >= 16 * 60 + 30:
+                cutoff += timedelta(days=1)
+            y = y[(y.index > last) & (y.index < cutoff)].reindex(columns=names)
+            df = df.combine_first(y)
+        except Exception as exc:
+            print(f"  Yahoo VIX top-up skipped: {exc}")
+    df = df.dropna()
+    print(f"  VIX family ({', '.join(names)}) aligned through {df.index.max().date()}")
+    return df
+
+
 # ── Base data ──────────────────────────────────────────────────────────────────
 def load_term_structure():
     all_labels = ["VIX9D", "VIX", "VIX3M", "VIX6M"]
@@ -97,6 +125,8 @@ def load_term_structure():
             print(f"CBOE fetch failed for {label}: {e}")
     labels = [l for l in all_labels if l in series]
     closes = pd.DataFrame(series)[labels]
+    common = closes.dropna().index.max()   # don't let one file run a day ahead of the others
+    closes = closes[closes.index <= common]
     closes = closes[closes.index >= pd.Timestamp(START_LONG)]
     maturity_labels = ["9d", "30d", "93d", "180d"][:len(labels)]
     print(f"  CBOE VIX-family data current through {closes.dropna(how='all').index.max().date()}")

@@ -552,15 +552,15 @@ def market_gauge(member_close, start, index=None, breadth=None):
     inverted (VIX > VIX3M), Elevated = gauge >= 70, else Calm. Breadth is
     returned separately in .attrs["breadth"] as trend context. `index` sets the
     gauge's dates when member_close is only a recent slice (daily report)."""
-    from generate_vix_structure_report import fetch_cboe_index
+    from generate_vix_structure_report import aligned_cboe
 
     idx = member_close.index if index is None else index
     comps = {}
     try:
-        vix = fetch_cboe_index("VIX").reindex(idx).ffill()
-        comps["VIX level"] = vix
-        vix3m = fetch_cboe_index("VIX3M").reindex(idx).ffill(limit=5)
-        comps["VIX / VIX3M"] = vix / vix3m
+        # same-day pairs only, then carried forward together (never one day's VIX over another's VIX3M)
+        pair = aligned_cboe(["VIX", "VIX3M"]).reindex(idx).ffill(limit=5)
+        comps["VIX level"] = pair["VIX"]
+        comps["VIX / VIX3M"] = pair["VIX"] / pair["VIX3M"]
     except Exception as exc:
         print(f"  CBOE fetch failed: {exc}")
 
