@@ -1,0 +1,61 @@
+name: CTA Positioning (daily)
+
+# Rebuilt CTA trend-following model (6/12-month trend, checked against real managed-futures funds), the
+# "if I were a CTA" 22-market book, and flip levels for each market -> outputs/cta-positioning/CTA_Positioning_Model.html.
+# Code: scripts/cta_positioning/ (local copy in Documents/Ad-Hoc/CTA Positioning - change both). Not linked from the website.
+# Prices (Yahoo) and CFTC history are re-downloaded each run, so nothing is stored between runs.
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"    # 5:30 PM ET (EST), after the close
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cta-positioning
+  cancel-in-progress: false
+
+jobs:
+  run-cta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Fetch data and build page
+        env:
+          CTA_DATA: ${{ runner.temp }}/cta-data
+          CTA_OUT: ${{ github.workspace }}/outputs/cta-positioning
+          PYTHONIOENCODING: utf-8
+        run: |
+          python scripts/cta_positioning/fetch_data.py
+          python scripts/cta_positioning/fetch_book.py
+          python scripts/cta_positioning/build_report.py
+
+      - name: Commit outputs
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add outputs/cta-positioning/
+          git diff --cached --quiet || git commit -m "chore: update CTA positioning [skip ci]"
+          for i in 1 2 3 4 5; do
+            git push && break
+            echo "Push rejected, rebasing onto origin/main and retrying ($i)..."
+            git fetch origin main
+            git rebase origin/main
+            sleep $((RANDOM % 10 + 1))
+          done
