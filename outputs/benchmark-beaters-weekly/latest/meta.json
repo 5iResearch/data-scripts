@@ -1,28 +1,28 @@
 {
   "as_of": "2026-12-16",
-  "blog_title": "Benchmark Beaters Weekly: 124 Stocks Beating Their Benchmarks (December 16, 2026)",
-  "email_subject": "Benchmark Beaters: DCBO & REGN lead 124 stocks beating the market",
-  "preview_text": "46 Canadian and 78 U.S. names at six-month relative highs. Full table and charts inside.",
+  "blog_title": "Benchmark Beaters Weekly: 120 Stocks Beating Their Benchmarks (December 16, 2026)",
+  "email_subject": "Benchmark Beaters: DCBO & PTC lead 120 stocks beating the market",
+  "preview_text": "43 Canadian and 77 U.S. names at six-month relative highs. Full table and charts inside.",
   "intro": [
-    "The latest Benchmark Beaters screen (as of December 16, 2026) found 124 Canadian and U.S. stocks outperforming their benchmarks, each hitting a new six-month relative high in the last five trading days.",
-    "In Canada, 46 stocks made a fresh six-month high relative to the TSX Composite, 20 of them new to the list this week. Docebo Inc. (DCBO) leads with a +130% six-month return, and Industrials is the most represented sector with 9 names.",
-    "In the U.S., 78 stocks made a fresh six-month high relative to the S&P 500, 21 of them new to the list this week. Regeneron Pharmaceuticals Inc. (REGN) leads with a +69% six-month return, and Industrials is the most represented sector with 14 names."
+    "The latest Benchmark Beaters screen (as of December 16, 2026) found 120 Canadian and U.S. stocks outperforming their benchmarks, each hitting a new six-month relative high in the last five trading days.",
+    "In Canada, 43 stocks made a fresh six-month high relative to the TSX Composite, 18 of them new to the list this week. Docebo Inc. (DCBO) leads with a +127% six-month return, and Industrials is the most represented sector with 10 names.",
+    "In the U.S., 77 stocks made a fresh six-month high relative to the S&P 500, 22 of them new to the list this week. PTC Inc. (PTC) leads with a +71% six-month return, and Health Care is the most represented sector with 17 names."
   ],
-  "total": 124,
+  "total": 120,
   "stats": {
     "cdn": {
-      "count": 46,
-      "new": 20,
-      "streak": 9,
+      "count": 43,
+      "new": 18,
+      "streak": 8,
       "top_sector": "Industrials",
-      "top_sector_n": 9
+      "top_sector_n": 10
     },
     "us": {
-      "count": 78,
-      "new": 21,
-      "streak": 22,
-      "top_sector": "Industrials",
-      "top_sector_n": 14
+      "count": 77,
+      "new": 22,
+      "streak": 18,
+      "top_sector": "Health Care",
+      "top_sector_n": 17
     }
   },
   "workbook": "Benchmark_Beaters_2026-12-16.xlsx",
