@@ -165,6 +165,9 @@ for i, (nm, s) in enumerate(SER.items()):
     flip_ids.append(f'flip_{i}')
 flip_grid = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">' + ''.join(f'<div class="card" style="margin:0;padding:6px"><div id="{c}"></div></div>' for c in flip_ids) + '</div>'
 
+import rules_section
+rules_html = rules_section.build(SER, LVL, base, ax, where, flip_any)
+
 scen = {}
 for k in ['SPX', 'NDX']:
     b0, df = M.scenario(k, [-10, -7, -5, -3, -1, 0, 1, 3, 5, 7, 10])
@@ -267,6 +270,7 @@ The two differ because old prices keep dropping out of the 6- and 12-month lookb
 <details class="card"><summary style="cursor:pointer;color:{MUTED};font-size:13px">More detail: 1-year percentile and the original notebook's signal</summary>
 {table(['Asset', '1-yr percentile of the signal', 'Original notebook signal'], det_rows)}
 <div class="src">Percentile = where today's signal sits within its own past year (0 = most short of the year). Original notebook signal shown for comparison only (see section 1).</div></details>
+{rules_html}
 <h3>Where each market has to go to flip CTAs</h3>
 <p>Last year of prices, <span style="color:{BLUE};font-weight:600">blue</span> while CTAs were long and <span style="color:{ORANGE};font-weight:600">orange</span> while short.
 The black dot is today. The dashed line (1 wk) is the price that flips CTAs if the market gets there within a week; the dotted line (1 mo) is the price that flips them if it gets there over about a month. Levels are listed under each title.

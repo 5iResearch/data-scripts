@@ -204,14 +204,39 @@ def L(s):
     return [None if pd.isna(v) else round(float(v), 3) for v in s]
 
 
+def liquidity_regime(comp: pd.Series, look: int = 6) -> pd.Series:
+    """True = blue (supportive), False = orange (draining).
+    Turns orange when the composite is falling (6-month change < 0) and sets a new 6-month low;
+    stays orange until the 6-month change turns positive, then back to blue."""
+    imp = comp.diff(look)
+    low = comp <= comp.rolling(look + 1, min_periods=look + 1).min()
+    state, out = True, []
+    for c, i, lo in zip(comp, imp, low):
+        if state and pd.notna(i) and i < 0 and lo:
+            state = False
+        elif not state and pd.notna(i) and i > 0:
+            state = True
+        out.append(state)
+    return pd.Series(out, index=comp.index)
+
+
 def plot_composite(comp, price, market: str, index_name: str) -> go.Figure:
     price = price[price.index >= comp.index[0] - pd.offsets.MonthBegin(1)]
     windows = timeframe_ranges(price.index)
     cd = comp.index.strftime("%Y-%m-%d").tolist()
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.55, 0.45], vertical_spacing=0.06)
-    fig.add_trace(go.Scatter(x=price.index.strftime("%Y-%m-%d").tolist(), y=L(price), mode="lines",
-                             line=dict(color=PRICE_COLOR, width=1.5), name=index_name,
-                             hovertemplate=f"{index_name}: %{{y:,.0f}}<extra></extra>"), row=1, col=1)
+    # Price line coloured by liquidity momentum (see liquidity_regime): orange while the composite is falling to new
+    # 6-month lows, back to blue once its 6-month change turns positive. Each day takes its month's state.
+    # Two traces with gaps; each segment keeps the day after a regime change so the line stays continuous.
+    reg = liquidity_regime(comp).reindex(price.index, method="bfill").ffill().astype(bool)
+    pd_ = price.index.strftime("%Y-%m-%d").tolist()
+    loose = price.where(reg | reg.shift(1, fill_value=False))
+    tight = price.where(~reg | ~reg.shift(1, fill_value=True))
+    for y, col, nm, show in [(loose, BLUE, f"{index_name} (liquidity improving or steady)", True),
+                             (tight, ORANGE, f"{index_name} (liquidity draining)", True)]:
+        fig.add_trace(go.Scatter(x=pd_, y=L(y), mode="lines", line=dict(color=col, width=1.6), name=nm,
+                                 showlegend=show, connectgaps=False,
+                                 hovertemplate=f"{index_name}: %{{y:,.0f}}<extra></extra>"), row=1, col=1)
     fig.add_trace(go.Scatter(x=cd, y=L(comp.clip(lower=0)), fill="tozeroy", fillcolor="rgba(31,121,190,0.30)",
                              line=dict(width=0), hoverinfo="skip"), row=2, col=1)
     fig.add_trace(go.Scatter(x=cd, y=L(comp.clip(upper=0)), fill="tozeroy", fillcolor="rgba(198,122,41,0.35)",
@@ -229,7 +254,7 @@ def plot_composite(comp, price, market: str, index_name: str) -> go.Figure:
     fig.add_annotation(x=cd[-1], y=last, xref="x2", yref="y2", text=f"<b>{last:+.2f}</b>", showarrow=False,
                        xanchor="left", xshift=6, font=dict(size=14, color=ORANGE if last < 0 else BLUE))
     base_layout(fig, f"<b>{market} Liquidity Composite</b>  ·  with the {index_name}", windows,
-                fit=[dict(ax="yaxis", tr=[0], log=True), dict(ax="yaxis2", tr=[3, 4], inc=[0], step=0.5)],
+                fit=[dict(ax="yaxis", tr=[0, 1], log=True), dict(ax="yaxis2", tr=[4, 5], inc=[0], step=0.5)],
                 xaxes=["xaxis", "xaxis2"], height=680)
     fig.update_yaxes(title_text=index_name, row=1, col=1, type="log", tickformat=",.0f",
                      tickvals=log_ticks(price.min(), price.max()), **AXIS_STYLE)
@@ -329,6 +354,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
   <p class="legend"><span class="sw" style="background:#1F79BE"></span>Looser than normal
   &nbsp;&nbsp;<span class="sw" style="background:#C67A29"></span>Tighter than normal
   &nbsp;&nbsp;<span style="display:inline-block;width:22px;border-top:2px dotted #1F79BE;margin:0 6px 0 2px;vertical-align:middle"></span>6-month change in the composite
+  &nbsp;&nbsp;The index line turns orange while the composite is falling to new 6-month lows, and back to blue once its 6-month change turns positive.
   &nbsp;&nbsp;Composites start in 1995. Inputs with shorter histories join as they become available.</p>
 </div>
 {charts}
