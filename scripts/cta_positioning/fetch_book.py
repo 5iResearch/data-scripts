@@ -1,11 +1,12 @@
 """Multi-asset universe for the 'if I were a CTA' book. Cash indexes / ETFs / spot FX to avoid futures roll gaps."""
-import os, pathlib, yfinance as yf
+import os, pathlib
 D = pathlib.Path(os.environ.get('CTA_DATA') or pathlib.Path(__file__).parent / 'data')
 D.mkdir(parents=True, exist_ok=True)
 U = ['^GSPC', '^NDX', '^RUT', '^GSPTSE', '^N225', '^STOXX50E', 'EEM',
      'IEF', 'TLT', 'GLD', 'SLV', 'HG=F', 'USO', 'UNG', 'DBA',
      'EURUSD=X', 'JPY=X', 'GBPUSD=X', 'CAD=X', 'AUDUSD=X', 'CHF=X', 'BTC-USD']
-px = yf.download(U, start='1995-01-01', auto_adjust=True, progress=False)['Close']
+from yf_safe import download
+px = download(U, '1995-01-01')
 import datetime as _dt, zoneinfo as _zi
 _now = _dt.datetime.now(_zi.ZoneInfo('America/New_York'))
 if _now.hour < 17: px = px[px.index < str(_now.date())]   # drop today's partial bar before the close

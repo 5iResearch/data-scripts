@@ -1,10 +1,11 @@
 """Prices (Yahoo) + CFTC Traders in Financial Futures history for the CTA positioning study."""
-import io, os, pathlib, zipfile, requests, pandas as pd, yfinance as yf
+import io, os, pathlib, zipfile, requests, pandas as pd
 D = pathlib.Path(os.environ.get('CTA_DATA') or pathlib.Path(__file__).parent / 'data')
 D.mkdir(parents=True, exist_ok=True)
 TICK = ['^GSPC', '^NDX', 'VUSTX', 'IEF', 'GC=F', 'CL=F', 'DX-Y.NYB', '^GSPTSE',
         'AQMIX', 'ASFYX', 'DBMF', 'KMLM', 'PQTIX', 'SPY']
-px = yf.download(TICK, start='1985-01-01', auto_adjust=True, progress=False)['Close']
+from yf_safe import download
+px = download(TICK, '1985-01-01')
 import datetime as _dt, zoneinfo as _zi
 _now = _dt.datetime.now(_zi.ZoneInfo('America/New_York'))
 if _now.hour < 17: px = px[px.index < str(_now.date())]   # drop today's partial bar before the close
