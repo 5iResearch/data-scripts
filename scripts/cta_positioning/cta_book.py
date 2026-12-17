@@ -50,7 +50,8 @@ def weights(sig=SIG, vol_a=VOL_A):
     """Notional weights (x NAV). Each asset gets its sector's risk budget split evenly among the sector's live assets,
     times its signal, divided by its own vol; then the whole book is scaled to BOOK_VOL using trailing realised vol."""
     live = sig.notna() & vol_a.notna()
-    n_sec = pd.DataFrame({n: live.groupby(SECTOR, axis=1).sum()[SECTOR[n]] for n in sig})
+    by_sec = live.T.groupby(SECTOR).sum().T          # live markets per sector (groupby axis=1 was removed in pandas 3)
+    n_sec = pd.DataFrame({n: by_sec[SECTOR[n]] for n in sig})
     budget = pd.DataFrame({n: SECTOR_RISK[SECTOR[n]] for n in sig}, index=sig.index) / n_sec.replace(0, np.nan)
     w = (sig * budget / vol_a).where(live)
     raw_ret = (w.shift(1) * RET).sum(axis=1, min_count=1)
